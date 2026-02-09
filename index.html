@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Smart Todo App</title>
+
+<style>
+:root {
+  --bg: #f5f6fa;
+  --card: #ffffff;
+  --text: #2f3640;
+  --accent: #4cd137;
+  --danger: #e84118;
+}
+
+* {
+  box-sizing: border-box;
+  font-family: system-ui, sans-serif;
+}
+
+body {
+  background: var(--bg);
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.app {
+  background: var(--card);
+  width: 350px;
+  padding: 20px;
+  border-radius: 16px;
+  box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+}
+
+h1 {
+  text-align: center;
+  margin-bottom: 15px;
+}
+
+.input-group {
+  display: flex;
+  gap: 10px;
+}
+
+input {
+  flex: 1;
+  padding: 10px;
+  border-radius: 8px;
+  border: 1px solid #ccc;
+}
+
+button {
+  background: var(--accent);
+  border: none;
+  padding: 10px 14px;
+  border-radius: 8px;
+  cursor: pointer;
+  color: white;
+}
+
+.filters {
+  display: flex;
+  justify-content: space-between;
+  margin: 15px 0;
+}
+
+.filters button {
+  background: #dcdde1;
+  color: #2f3640;
+  font-size: 12px;
+}
+
+.filters button.active {
+  background: var(--accent);
+  color: white;
+}
+
+ul {
+  list-style: none;
+  padding: 0;
+}
+
+li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid #eee;
+}
+
+li.completed span {
+  text-decoration: line-through;
+  opacity: 0.6;
+}
+
+.delete {
+  background: none;
+  color: var(--danger);
+  font-size: 16px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="app">
+  <h1>📝 Todo</h1>
+
+  <div class="input-group">
+    <input id="todoInput" placeholder="Nouvelle tâche..." />
+    <button id="addBtn">+</button>
+  </div>
+
+  <div class="filters">
+    <button data-filter="all" class="active">Toutes</button>
+    <button data-filter="active">Actives</button>
+    <button data-filter="completed">Terminées</button>
+  </div>
+
+  <ul id="todoList"></ul>
+</div>
+
+<script>
+const input = document.getElementById("todoInput");
+const list = document.getElementById("todoList");
+const addBtn = document.getElementById("addBtn");
+const filterBtns = document.querySelectorAll(".filters button");
+
+let todos = JSON.parse(localStorage.getItem("todos")) || [];
+let filter = "all";
+
+function save() {
+  localStorage.setItem("todos", JSON.stringify(todos));
+}
+
+function render() {
+  list.innerHTML = "";
+
+  todos
+    .filter(t =>
+      filter === "all" ||
+      (filter === "active" && !t.done) ||
+      (filter === "completed" && t.done)
+    )
+    .forEach((todo, index) => {
+      const li = document.createElement("li");
+      li.className = todo.done ? "completed" : "";
+
+      li.innerHTML = `
+        <span>${todo.text}</span>
+        <div>
+          <input type="checkbox" ${todo.done ? "checked" : ""}>
+          <button class="delete">✕</button>
+        </div>
+      `;
+
+      li.querySelector("input").onchange = () => {
+        todo.done = !todo.done;
+        save();
+        render();
+      };
+
+      li.querySelector(".delete").onclick = () => {
+        todos.splice(index, 1);
+        save();
+        render();
+      };
+
+      list.appendChild(li);
+    });
+}
+
+addBtn.onclick = () => {
+  if (!input.value.trim()) return;
+  todos.push({ text: input.value, done: false });
+  input.value = "";
+  save();
+  render();
+};
+
+filterBtns.forEach(btn => {
+  btn.onclick = () => {
+    filterBtns.forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    filter = btn.dataset.filter;
+    render();
+  };
+});
+
+render();
+</script>
+
+</body>
+</html>
